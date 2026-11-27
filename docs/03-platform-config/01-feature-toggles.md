@@ -25,7 +25,7 @@
 | `org.curatorship` | Связь «куратор → блок подразделений» и роль куратора в маршрутах | off | on | `org.deep_hierarchy` | UI, PROC |
 | `identity.ldap` | Федерация с AD/LDAP (один или несколько источников) | off | on | — | PROC |
 | `identity.local_accounts` | Локальные учётные записи (в ENT — для подрядчиков и филиалов без AD) | on | on | — | UI |
-| `identity.hr_source` | Оргструктура и кадровые события приходят из HR-системы | off | on | — | PROC |
+| `identity.hr_adapter` | К `HrPort` подключён внешний адаптер (кадровая система) хотя бы на одном узле; без флага порт обслуживает `ManualHr` | off | on (если система есть) | — | PROC |
 
 ### Регистрация и нумерация
 
@@ -77,9 +77,9 @@
 | `collegial.enabled` | Модуль коллегиальных органов | off | on | — | UI, PROC |
 | `collegial.absentee_voting` | Заочное голосование с ЭЦП | off | on | `collegial.enabled`, `signature.qualified` | PROC |
 | `substitution.scoped` | Замещение с ограничением по типам документов и ролям | off | on | — | PROC |
-| `substitution.from_hr` | Автозамещение по отсутствиям из HR | off | on | `identity.hr_source` | PROC |
-| `ai.extraction` | Предзаполнение карточки из скана | on (если ai-svc развёрнут) | on | — | UI |
-| `channels.edo_operator` / `channels.gov_gateway` / `channels.hybrid_mail` | Внешние каналы обмена | off | по проекту | — | PROC |
+| `substitution.from_hr` | Автозамещение по отсутствиям, приходящим через `HrPort` | off | on | `identity.hr_adapter` | PROC |
+| `ai.extraction` | Предзаполнение карточки из скана | on (если к `AiPort` подключён адаптер, иначе скрыто) | on | адаптер `AiPort` ≠ `NoopAi` | UI |
+| `channels.edo_operator` / `channels.gov_gateway` / `channels.hybrid_mail` | Внешние каналы обмена (адаптеры `IntakePort` / `DeliveryPort`) | off | по проекту | подключённый адаптер | PROC |
 | `ui.compact` | Компактная карточка: сворачивание редко используемых панелей | on | off | — | UI |
 
 ### Правила реестра

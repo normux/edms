@@ -13,10 +13,10 @@
 | `OutgoingDocument` | Исходящий | `addressees[]`, `signatory`, `legalEntity`, `inReplyTo`, `sendVia`, `deliveryStatus` |
 | `InternalDocument` | Внутренний | `author`, `addresseeUnits[]`, `requiresAcknowledgement` (ознакомление) |
 | `Appeal` | Обращение | `applicant` (физлицо / юрлицо), `category`, `subcategory`, `isRepeated`, `statutoryDeadline`, `redirectedTo`, `interimReplyDate` |
-| `Correspondent` | Контрагент / орган / физлицо | `type`, `name`, `inn`, `addresses`, `edoId`, `email`, `isBlacklisted` |
+| `Correspondent` | Контрагент / орган / физлицо | `type`, `name`, `inn`, `addresses`, `edoId`, `email`, `isBlacklisted`; обогащение через `CounterpartyPort` (по умолчанию `LocalDirectory`) |
 | `RegistrationJournal` | Журнал регистрации | `code`, `kind`, `registrationPoint`, `numberingSequence`, `mask`, `defaultRoute`, `defaultCase`, `isActive` |
 | `NumberingSequence` | Счётчик | `scope` (JOURNAL / REGISTRATION_POINT / LEGAL_ENTITY / GLOBAL), `resetPolicy` (YEARLY / NEVER), `current`, `reservations[]` |
-| `IntakeItem` | Единица очереди предрегистрации | `source` (EMAIL / EDO / SCANNER / PORTAL / API), `rawPayload`, `suggestedKind`, `suggestedFields`, `duplicateOf`, `status` |
+| `IntakeItem` | Единица очереди предрегистрации | `source` (адаптер `IntakePort`: EMAIL / EDO / SCANNER / PORTAL / API), `rawPayload`, `suggestedKind`, `suggestedFields`, `duplicateOf`, `status` |
 | `Attachment` | Файл с версиями | `versions[]`, `isOriginal`, `signedPdf`, `qrVerificationUrl` |
 | `DocumentLink` | Связь документов | `type` (IN_REPLY_TO / SUPERSEDES / RELATED / BASIS_FOR) |
 
@@ -105,7 +105,7 @@
 Детали:
 
 - **Один экран.** Карточка адаптируется к виду: выбор «Обращение» добавляет блок заявителя и считает статутный срок; «Исходящий» показывает подписанта и канал отправки.
-- **Предзаполнение.** ai-svc извлекает корреспондента, номер, дату, краткое содержание; предложенные значения подсвечены жёлтым до подтверждения. Регистратор отвечает за результат.
+- **Предзаполнение.** Адаптер `AiPort` извлекает корреспондента, номер, дату, краткое содержание; предложенные значения подсвечены жёлтым до подтверждения. Регистратор отвечает за результат. При `NoopAi` блок подсказок скрыт, карточка заполняется вручную.
 - **Дубли.** Поиск по корреспонденту + исходящему номеру + дате ± 3 дня + хэшу файла. Найден — показать рядом, предложить «Связать как повтор» или «Это другой документ».
 - **Штамп.** После регистрации: PDF-штамп с номером, датой и QR на первую страницу (render-svc), печать этикетки со штрихкодом для бумажного оригинала.
 - **Горячая регистрация.** Для бумажного потока — режим «сканер → карточка» без очереди: пачка сканов разбирается по штрихкодам-разделителям.
