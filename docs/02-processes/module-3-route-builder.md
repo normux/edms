@@ -11,7 +11,7 @@
 | Сущность | Назначение | Ключевые атрибуты |
 |---|---|---|
 | `RouteTemplate` | Шаблон маршрута | `name`, `docTypes[]`, `stages[]`, `version`, `status` (DRAFT / PUBLISHED / RETIRED), `owner`, `reworkPolicy`, `allowAdhoc` |
-| `Stage` | Этап | `order`, `type` (APPROVAL / SIGNING / ACKNOWLEDGE / REGISTRATION / REVIEW / NOTIFY), `mode` (SEQUENTIAL / PARALLEL), `participants[]`, `completionRule` (ALL / ANY / N_OF_M), `slaDays`, `slaType`, `onSlaBreach` (REMIND / ESCALATE / AUTO_APPROVE), `condition` (DMN или выражение), `isBlockingOnRemarks` |
+| `Stage` | Этап | `order`, `type` (APPROVAL / SIGNING / ACKNOWLEDGE / REGISTRATION / REVIEW / NOTIFY), `mode` (SEQUENTIAL / PARALLEL), `participants[]`, `completionRule` (ALL / ANY / N_OF_M), `slaDays`, `slaType`, `onSlaBreach` (REMIND / ESCALATE / REASSIGN_FALLBACK / AUTO_APPROVE), `condition` (DMN или выражение), `isBlockingOnRemarks` |
 | `ParticipantRule` | Кто участвует | `kind` (PERSON / POSITION / ORG_EXPR / ROLE / DMN), `value`, `isOptional`, `canDelegate` |
 | `RouteSelectionRule` | Выбор шаблона | DMN-таблица: вход — вид документа, подразделение, сумма, гриф, филиал, флаги; выход — `RouteTemplate` + параметры |
 | `RouteInstance` | Запущенный маршрут | `template` (снимок версии), `document`, `documentVersion`, `currentStage`, `status`, `startedAt`, `history[]` |
@@ -35,7 +35,7 @@
 
 Тот же DSL в LITE для исходящего: 1) Руководитель — APPROVAL `unit(author).head`, 2) Подписание — `root.head`, 3) Регистрация — `role(REGISTRAR)`. Три строки, созданы мастером.
 
-Внутри DSL сериализуется в JSON и передаётся универсальному процессу `edms-universal-route.bpmn`: цикл по этапам, multi-instance по участникам, шлюз по `completionRule`, таймер по `sla`, подпроцесс доработки.
+Внутри DSL сериализуется в JSON и передаётся универсальному процессу `P-B` `edms-universal-route`: цикл по этапам, multi-instance по участникам, шлюз по `completionRule`, таймер по `sla`, подпроцесс доработки. Устройство процесса, подпроцессов (`sub-stage`, `sub-sla`, `sub-sign`) и таблиц решений (`ROUTING_MASTER`, `STAGE_ADDONS`) — в документе 13 (`00-process-architecture.md`).
 
 ## 6.4. Поведение маршрута
 
@@ -68,7 +68,8 @@
 ### Сроки этапа
 
 - Отсчёт по `WorkCalendar` точки регистрации участника.
-- `REMIND` — уведомление участнику; `ESCALATE` — его руководителю и автору; `AUTO_APPROVE` — выключен по умолчанию, включается на уровне этапа с явным предупреждением и помечается в листе «согласовано по умолчанию».
+- `REMIND` — уведомление участнику; `ESCALATE` — его руководителю и автору; `REASSIGN_FALLBACK` — передача задачи по лестнице автоподстановки (замещающий → и. о. → заместитель → руководитель узла), если участник не открыл задачу `noShowDays` дней, только для этапов APPROVAL / REVIEW / REGISTRATION и при флаге `substitution.auto_fallback`; `AUTO_APPROVE` — выключен по умолчанию, включается на уровне этапа с явным предупреждением и помечается в листе «согласовано по умолчанию».
+- Сроки, точки напоминаний и ступени эскалации берутся из таблиц `SLA_POLICY` и `ESCALATION_LADDER` по `slaProfile` маршрута; явное `slaDays` в строке этапа имеет приоритет. Механизм таймеров и лестница автоподстановки — документ 13, п. 13.7.
 - Замещение: активная `Substitution` перенаправляет задачу; в листе — «за кого».
 
 ### Подписание

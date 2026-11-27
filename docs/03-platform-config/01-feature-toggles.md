@@ -78,6 +78,7 @@
 | `collegial.absentee_voting` | Заочное голосование с ЭЦП | off | on | `collegial.enabled`, `signature.qualified` | PROC |
 | `substitution.scoped` | Замещение с ограничением по типам документов и ролям | off | on | — | PROC |
 | `substitution.from_hr` | Автозамещение по отсутствиям, приходящим через `HrPort` | off | on | `identity.hr_adapter` | PROC |
+| `substitution.auto_fallback` | Автоподстановка адресата задачи без явного правила замещения: и. о. по должности → заместитель → руководитель узла, если задача не открыта `noShowDays` дней (таблица `SUBSTITUTE_RESOLUTION`, документ 13). Не действует на поручения и подписание | on (одна ступень: руководитель → директор) | on (полная лестница) | — | PROC |
 | `ai.extraction` | Предзаполнение карточки из скана | on (если к `AiPort` подключён адаптер, иначе скрыто) | on | адаптер `AiPort` ≠ `NoopAi` | UI |
 | `channels.edo_operator` / `channels.gov_gateway` / `channels.hybrid_mail` | Внешние каналы обмена (адаптеры `IntakePort` / `DeliveryPort`) | off | по проекту | подключённый адаптер | PROC |
 | `ui.compact` | Компактная карточка: сворачивание редко используемых панелей | on | off | — | UI |

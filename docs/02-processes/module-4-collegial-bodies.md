@@ -12,12 +12,12 @@
 |---|---|---|
 | `CollegialBody` | Орган | `name`, `kind` (SUPERVISORY_BOARD / MANAGEMENT_BOARD / COMMITTEE / COMMISSION), `legalEntity`, `chair`, `secretary`, `members[]`, `regulation`, `numberingSequence` (протоколы), `isActive` |
 | `Membership` | Член органа | `position` или `person`, `role` (CHAIR / DEPUTY_CHAIR / MEMBER / INVITED), `hasVote`, `validFrom`, `validTo` |
-| `Regulation` | Регламент | `quorumRule`, `decisionRules[]` (по типу вопроса), `materialsDeadlineDays`, `allowedFormats[]`, `absenteeVotingWindowDays`, `allowProxy`, `tieBreak` (CHAIR / REJECT / REVOTE), `secretBallotAllowed` |
+| `Regulation` | Регламент | `quorumRule`, `decisionRules[]` (по типу вопроса), `materialsDeadlineDays`, `allowedFormats[]`, `absenteeVotingWindowDays`, `allowProxy`, `tieBreak` (CHAIR / REJECT / REVOTE), `secretBallotAllowed`, `allowDissentingOpinion` (по умолчанию да), `dissentingOpinionWindowDays` (0 = только до закрытия голосования) |
 | `QuestionType` | Тип вопроса | `name`, `requiredMaterials[]` (чеклист комплектности), `decisionRule`, `approvalRoute` (Модуль 3), `protocolTemplateSection` |
 | `AgendaItem` (вопрос) | Единица повестки | `body`, `type`, `initiator`, `speaker`, `title`, `materials[]`, `completenessStatus`, `draftDecision`, `status`, `meeting`, `conflictOfInterest[]`, `decision`, `votes[]`, `resultingTasks[]` |
 | `Meeting` (заседание) | Событие | `body`, `number`, `date`, `format` (IN_PERSON / REMOTE / ABSENTEE / MIXED), `status`, `agenda[]`, `attendance[]`, `protocol`, `quorumSnapshot` |
 | `Attendance` | Присутствие | `member`, `mode` (PRESENT / REMOTE / ABSENT / PROXY), `proxyFor` |
-| `Vote` | Голос | `item`, `member`, `value` (FOR / AGAINST / ABSTAIN), `castAt`, `signature` (УКЭП при заочном), `isRevoked`, `recordedBy` (секретарь при очном) |
+| `Vote` | Голос | `item`, `member`, `value` (FOR / AGAINST / ABSTAIN), `castAt`, `signature` (УКЭП при заочном), `isRevoked`, `recordedBy` (секретарь при очном), `dissentingOpinion` (особое мнение: текст, вложение, согласие на публикацию) |
 | `Protocol` | Протокол | `meeting`, `number`, `generatedFile`, `signedFile`, `signatures[]` (chair, secretary), `status` |
 | `Extract` (выписка) | Выписка по вопросу | `item`, `addressees[]`, `file`, `sentAt` |
 
@@ -96,6 +96,7 @@
 2. Член с конфликтом интересов исключается из голосования по вопросу и из базы кворума (по регламенту); факт отражается в протоколе.
 3. Тайное голосование: голоса хранятся с привязкой к члену (для аудита), в протоколе и выписках — только итоги; доступ к поимённым данным — только у аудитора по отдельному праву.
 4. Приглашённые без права голоса видят материалы, не голосуют.
+5. Особое мнение — атрибут голоса при любом его значении; на подсчёт не влияет, в протокол входит отдельным разделом по вопросу, в выписку — упоминанием без текста, если регламент не требует иного; при тайном голосовании публикуется только с согласия автора. Срок подачи — до закрытия голосования или в окне `dissentingOpinionWindowDays` после заседания (протокол ждёт). Оркестрация голосования, кворума и особых мнений — документ 13, п. 13.5.
 
 ## 7.7. Протокол, выписки, поручения
 
