@@ -97,6 +97,7 @@ allowed(subject, action, document) =
 | Маршрут | `START_ROUTE` | Запустить согласование |
 | | `DECIDE` | Решение по задаче согласования |
 | | `SIGN` | Подписать |
+| | `REPLACE_SIGNATORY` | Заменить подписанта на этапе подписания без аннулирования согласований (новый должен удовлетворять З1 документа 13) |
 | | `ADD_PARTICIPANT` | Ad hoc участник |
 | | `RECALL` | Отозвать документ с маршрута |
 | | `MIGRATE_ROUTE` | Перевести запущенный маршрут на новую версию шаблона |
@@ -140,6 +141,7 @@ allowed(subject, action, document) =
 | `START_ROUTE` | own | own | own | own | scope | scope | — | — | scope | — | — | — | — | — |
 | `DECIDE` | own (APPROVER) | own | own | own | own | own | own | — | own | own | — | — | — | — |
 | `SIGN` | own (SIGNATORY) | own | own | own | — | — | — | — | own | own (бюллетень) | — | — | — | — |
+| `REPLACE_SIGNATORY` | own (AUTHOR) | own | own | own | scope | scope | — | — | scope | — | — | — | — | — |
 | `ADD_PARTICIPANT` | own (AUTHOR / текущий APPROVER) | own | own | own | — | — | — | — | scope | — | — | — | — | — |
 | `RECALL` | own (AUTHOR) | — | — | — | — | — | — | — | scope | — | — | — | — | — |
 | `MIGRATE_ROUTE` | — | — | — | — | — | — | — | — | — | — | ✓ (с подтверждением) | — | — | — |
@@ -180,13 +182,13 @@ allowed(subject, action, document) =
 | `DRAFT` | `EDIT_CONTENT`, `EDIT_SERVICE`, `DELETE_DRAFT`, `START_ROUTE`, `REGISTER` (входящие), `SHARE`, `COMMENT` | `SIGN`, `SEND`, `ADD_RESOLUTION` |
 | `ON_APPROVAL` | `DECIDE`, `COMMENT`, `ADD_PARTICIPANT`, `RECALL`, `EDIT_SERVICE`, `SHARE` | `EDIT_CONTENT` (только через `REWORK`), `DELETE_DRAFT`, `REGISTER` |
 | `REWORK` | `EDIT_CONTENT` (новая версия), `START_ROUTE` (повторно), `RECALL`, `COMMENT` | `DECIDE`, `SIGN` |
-| `ON_SIGNING` | `SIGN`, `RECALL` (с причиной), `COMMENT` | `EDIT_CONTENT`, `ADD_PARTICIPANT` |
+| `ON_SIGNING` | `SIGN`, `REPLACE_SIGNATORY` (с причиной, запись в лист), `RECALL` (с причиной), `COMMENT` | `EDIT_CONTENT`, `ADD_PARTICIPANT` |
 | `SIGNED` | `REGISTER`, `EDIT_SERVICE`, `SHARE` | `EDIT_CONTENT`, `DELETE_DRAFT`, `DECIDE` |
 | `REGISTERED` | `ADD_RESOLUTION`, `FORWARD`, `SEND`, `CORRECT_REG`, `CANCEL_REG` (если нет поручений), `EDIT_SERVICE`, `SHARE`, `FILE_TO_CASE` (без резолюции) | `EDIT_CONTENT`, `DELETE_DRAFT`, `START_ROUTE` (кроме внутреннего ознакомления) |
 | `ON_RESOLUTION` | `ADD_RESOLUTION`, `EDIT_SERVICE`, `SHARE`, `FORWARD` | `EDIT_CONTENT`, `CANCEL_REG`, `FILE_TO_CASE` |
 | `IN_EXECUTION` | `CREATE_SUBTASK`, `REPORT`, `CLOSE_TASK`, `CANCEL_TASK`, `CHANGE_DEADLINE`, `REASSIGN`, `ADD_RESOLUTION` (повторная), `EDIT_SERVICE`, `SHARE` | `EDIT_CONTENT`, `CANCEL_REG`, `FILE_TO_CASE` |
 | `EXECUTED`, `FOR_INFO`, `ACKNOWLEDGED`, `SENT`, `DELIVERED` | `EDIT_SERVICE`, `SHARE`, `FILE_TO_CASE`, `ADD_RESOLUTION` (возобновление → `IN_EXECUTION`) | `EDIT_CONTENT`, `CANCEL_REG` |
-| `ON_ACKNOWLEDGEMENT` | `DECIDE` («Ознакомлен»), `EDIT_SERVICE`, `SHARE`, `ADD_RESOLUTION` | `EDIT_CONTENT`, `CANCEL_REG` |
+| `ON_ACKNOWLEDGEMENT` | `DECIDE` («Ознакомлен»), `EDIT_SERVICE`, `SHARE`, `ADD_RESOLUTION`, `CANCEL_REG` (пока нет ни одной отметки и ни одного поручения по пунктам) | `EDIT_CONTENT` |
 | `DELIVERY_FAILED` | `SEND` (повтор другим каналом), `EDIT_SERVICE` (адрес, канал), `SHARE` | `EDIT_CONTENT`, `CANCEL_REG` |
 | `FORWARDED` | `READ_*` только; `EDIT_SERVICE` (связи) | Всё изменяющее |
 | `IN_CASE` | `ARCHIVE`, `EDIT_SERVICE` (только дело: перенос между делами архивариусом), `SHARE` | Всё остальное |
@@ -246,6 +248,8 @@ allowed(subject, action, document) =
 | Аварийный доступ (break-glass) | `SECURITY_OFFICER` + `CHIEF_REGISTRAR` вдвоём выдают временный `SHARED(READ)` на документ или контур; срок ≤ 24 ч; уведомление `AUDITOR` и владельцу контура; отчёт обязателен |
 | Самосогласование | Участник маршрута не может быть одновременно автором и единственным согласующим этапа (пропуск `SKIPPED` фиксируется) |
 | Подписант ≠ регистратор исходящего | Настройка юрлица; в LITE выключена (директор и секретарь могут совпадать) |
+| Вырождение правила двух лиц (LITE) | Действия «на двоих» (аннулирование с подтверждением, «не выпускать», снятие закрытого доступа) при совпадении обоих полномочий на одном человеке выполняются одним лицом с повторным вводом пароля и пометкой аудита «одно лицо». Включается только при выключенном разделении обязанностей |
+| Запрет вырождения (ENT) | При включённом разделении обязанностей валидация требует второе лицо («назначьте второго»); мастер отклоняет назначение Делопроизводителя(`CHIEF`) на первое лицо юрлица |
 
 ## 10.10. Поведение по профилям
 

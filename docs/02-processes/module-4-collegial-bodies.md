@@ -12,7 +12,7 @@
 |---|---|---|
 | `CollegialBody` | Орган | `name`, `kind` (SUPERVISORY_BOARD / MANAGEMENT_BOARD / COMMITTEE / COMMISSION), `legalEntity`, `chair`, `secretary`, `members[]`, `regulation`, `numberingSequence` (протоколы), `isActive` |
 | `Membership` | Член органа | `position` или `person`, `role` (CHAIR / DEPUTY_CHAIR / MEMBER / INVITED), `hasVote`, `validFrom`, `validTo` |
-| `Regulation` | Регламент | `quorumRule`, `decisionRules[]` (по типу вопроса), `materialsDeadlineDays`, `allowedFormats[]`, `absenteeVotingWindowDays`, `allowProxy`, `tieBreak` (CHAIR / REJECT / REVOTE), `secretBallotAllowed` |
+| `Regulation` | Регламент | `quorumRule`, `decisionRules[]` (по типу вопроса), `materialsDeadlineDays`, `allowedFormats[]`, `absenteeVotingWindowDays`, `allowProxy`, `tieBreak` (CHAIR / REJECT / REVOTE), `secretBallotAllowed`, `noQuorumPolicy` (RESCHEDULE / ABSENTEE_CONTINUATION / RECORD_ONLY) |
 | `QuestionType` | Тип вопроса | `name`, `requiredMaterials[]` (чеклист комплектности), `decisionRule`, `approvalRoute` (Модуль 3), `protocolTemplateSection` |
 | `AgendaItem` (вопрос) | Единица повестки | `body`, `type`, `initiator`, `speaker`, `title`, `materials[]`, `completenessStatus`, `draftDecision`, `status`, `meeting`, `conflictOfInterest[]`, `decision`, `votes[]`, `resultingTasks[]` |
 | `Meeting` (заседание) | Событие | `body`, `number`, `date`, `format` (IN_PERSON / REMOTE / ABSENTEE / MIXED), `status`, `agenda[]`, `attendance[]`, `protocol`, `quorumSnapshot` |
@@ -46,6 +46,8 @@
 | `AGENDA_FORMING` | `AGENDA_APPROVAL` | Повестка собрана → на утверждение председателю |
 | `AGENDA_APPROVAL` | `ANNOUNCED` | Утверждена: уведомления членам, доступ к материалам |
 | `ANNOUNCED` | `IN_SESSION` (очное / смешанное) или `VOTING` (заочное) | Наступила дата / секретарь открыл |
+| `IN_SESSION`, `VOTING` | `NO_QUORUM` | Кворума нет при открытии или он утрачен и не восстановлен; политика `RESCHEDULE` / `RECORD_ONLY`: нерассмотренные вопросы → `SUBMITTED` с приоритетом, протокол о несостоявшемся заседании (7.7) |
+| `IN_SESSION` | `VOTING` (формат → `MIXED`) | Кворума нет, политика `ABSENTEE_CONTINUATION` при `collegial.absentee_voting`: отсутствующим открывается окно заочного голосования |
 | `IN_SESSION` | `VOTING_CLOSED` | Секретарь закрыл голосование по всем вопросам |
 | `VOTING` | `VOTING_CLOSED` | Истекло окно заочного голосования |
 | `VOTING_CLOSED` | `PROTOCOL_DRAFT` | Протокол сгенерирован |
@@ -71,6 +73,8 @@
 | Доверенность | `PROXY` засчитывается при `allowProxy`; один член не более одной доверенности |
 
 Отсутствие кворума по вопросу → решение `NO_QUORUM`, вопрос `POSTPONED` автоматически.
+
+Отсутствие кворума по **заседанию** (при открытии или после ухода участников без восстановления) разбирается по `Regulation.noQuorumPolicy`: `RESCHEDULE` — заседание `NO_QUORUM`, вопросы возвращаются в `SUBMITTED` первыми в следующую повестку; `ABSENTEE_CONTINUATION` — формат становится `MIXED`, отсутствующие голосуют заочно в окне регламента, кворум по вопросу считается по сумме голосов; `RECORD_ONLY` — фиксируется факт без автоматического переноса. Во всех случаях формируется протокол о несостоявшемся заседании (7.7). Подробная трассировка — документ 15, п. 15.3.
 
 ### Правило решения
 
@@ -105,6 +109,7 @@
 3. **Выписки** по каждому вопросу: отдельный PDF с решением, подписанный секретарём, рассылаются адресатам (инициатору, исполнителям, внешним — через channel-gw). Выписка не раскрывает другие вопросы повестки.
 4. **Поручения**: из каждого `ADOPTED` решения секретарь создаёт `Task` (Модуль 2) с `document = Protocol`, `controlType = SPECIAL` по умолчанию, контролёр — корпоративный секретарь. Текст и срок предзаполняются из проекта решения.
 5. **Контроль решений**: отчёт «Исполнение решений органа» = отчёт Модуля 2 с фильтром по протоколам органа.
+6. **Протокол о несостоявшемся заседании**: при `NO_QUORUM` генерируется краткий протокол (присутствующие, причина, перенесённые вопросы), подписывается председателем и секретарём, регистрируется в журнале органа; поручений не порождает.
 
 ## 7.8. UX-поток
 
