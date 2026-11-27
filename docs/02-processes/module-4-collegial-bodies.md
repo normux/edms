@@ -50,6 +50,7 @@
 | `VOTING` | `VOTING_CLOSED` | Истекло окно заочного голосования |
 | `VOTING_CLOSED` | `PROTOCOL_DRAFT` | Протокол сгенерирован |
 | `PROTOCOL_DRAFT` | `PROTOCOL_SIGNING` | Секретарь выверил и отправил на подпись |
+| `PROTOCOL_SIGNING` | `PROTOCOL_DRAFT` | Председатель отказал в подписи с причиной; подпись секретаря остаётся в истории версии (документ 14, п. 14.4) |
 | `PROTOCOL_SIGNING` | `COMPLETED` | Подписи председателя и секретаря; выписки и поручения созданы |
 | `*` до `IN_SESSION` | `CANCELLED` | Отмена с причиной |
 
