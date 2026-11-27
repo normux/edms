@@ -76,7 +76,7 @@ identity-sync обслуживает два порта ядра (см. [реес
 | `title` | Подсказка для `Position.title` | Только если узел обслуживает `ManualHr` |
 | `manager` | Подсказка для `headPosition` | Только если узел обслуживает `ManualHr` |
 | `userAccountControl` (disabled) | `Person.status = BLOCKED` | |
-| `memberOf` (настраиваемые группы) | `FunctionalRole` | Опционально: группа `EDMS-Registrars-East` → роль `REGISTRAR` в контуре «Восток» |
+| `memberOf` (настраиваемые группы) | `RoleAssignment` | Опционально: группа `EDMS-Clerks-East` → роль Делопроизводитель с контекстом «точка регистрации Восток» |
 
 ## 3.5. Алгоритм синхронизации
 
