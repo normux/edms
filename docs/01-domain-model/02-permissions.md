@@ -72,7 +72,7 @@ allowed(subject, action, document) =
 
 Сущности `Substitution` (замещение на период отсутствия), `Assignment{type = ACTING}` (и. о. по приказу) и `PowerOfAttorney` (доверенность на подписание) описаны в [документе 13, п. 13.10](04-domain-data-model.md). Ниже — только правило вычисления прав.
 
-Замещающий получает **реляционные и назначенные роли замещаемого** в области действия правила `Substitution` (виды документов, роли), кроме роли Администратор (все расширения) и расширения `AUDIT` — они не замещаются автоматически. Все действия замещающего пишутся в аудит с пометкой «за кого».
+Замещающий получает **реляционные и назначенные роли замещаемого** в области действия правила `Substitution` (виды документов, роли), кроме роли Администратор (все расширения), расширения `AUDIT` и реляционной роли `SIGNATORY` (задачи этапа `SIGNING`) — право подписи от имени юрлица не замещается (документ 13, З2). Все действия замещающего пишутся в аудит с пометкой «за кого».
 
 ## 10.3. Каталог действий
 
@@ -92,6 +92,7 @@ allowed(subject, action, document) =
 | | `REGISTER` | Присвоить номер |
 | | `CORRECT_REG` | Корректировка регистрационных данных |
 | | `CANCEL_REG` | Аннулирование регистрации |
+| | `WITHHOLD` | «Не выпускать»: подписанный, но не зарегистрированный документ закрывается без регистрации (двое: `AUTHOR` инициирует, `CHIEF_REGISTRAR` подтверждает) |
 | | `FORWARD` | Переадресация в другую точку регистрации |
 | | `RESERVE_NUMBER` | Резерв номеров |
 | Маршрут | `START_ROUTE` | Запустить согласование |
@@ -102,6 +103,7 @@ allowed(subject, action, document) =
 | | `RECALL` | Отозвать документ с маршрута |
 | | `MIGRATE_ROUTE` | Перевести запущенный маршрут на новую версию шаблона |
 | Исполнение | `ADD_RESOLUTION` | Вынести резолюцию |
+| | `WITHDRAW_RESOLUTION` | Отозвать резолюцию (или поручения по пунктам приказа): все открытые поручения дерева → `CANCELLED` |
 | | `CREATE_SUBTASK` | Перепоручить вниз |
 | | `REPORT` | Отчитаться |
 | | `CLOSE_TASK` | Снять с контроля / вернуть |
@@ -109,6 +111,7 @@ allowed(subject, action, document) =
 | | `CHANGE_DEADLINE` | Перенести срок / решить по заявке |
 | | `REASSIGN` | Переназначить ответственного |
 | Доставка и доступ | `SEND` | Отправить через `DeliveryPort` |
+| | `CANCEL_SEND` | Отменить отправку через `DeliveryPort.cancel` до вручения |
 | | `SHARE` | Дать доступ другому субъекту |
 | | `MANAGE_ACCESS` | Отозвать доступ, изменить гриф (с допуском) |
 | | `EXPORT` | Массовый экспорт / печать реестров |
@@ -136,6 +139,7 @@ allowed(subject, action, document) =
 | `REGISTER` | — | — | — | — | scope | scope | — | — | scope (протоколы органа) | — | — | — | — | — |
 | `CORRECT_REG` | — | — | — | — | scope + подтверждение | scope | — | — | — | — | — | — | — | — |
 | `CANCEL_REG` | — | — | — | — | — | scope | — | — | — | — | — | — | — | — |
+| `WITHHOLD` | own (AUTHOR, инициирует) | own | own | own | — | scope (подтверждает) | — | — | scope | — | — | — | — | — |
 | `FORWARD` | — | — | — | — | scope | scope | — | — | — | — | — | — | — | — |
 | `RESERVE_NUMBER` | — | — | — | — | scope | scope | — | — | scope | — | — | — | — | — |
 | `START_ROUTE` | own | own | own | own | scope | scope | — | — | scope | — | — | — | — | — |
@@ -146,6 +150,7 @@ allowed(subject, action, document) =
 | `RECALL` | own (AUTHOR) | — | — | — | — | — | — | — | scope | — | — | — | — | — |
 | `MIGRATE_ROUTE` | — | — | — | — | — | — | — | — | — | — | ✓ (с подтверждением) | — | — | — |
 | `ADD_RESOLUTION` | — | scope (адресованные узлу) | scope | scope | — | — | — | — | — | — | — | — | — | — |
+| `WITHDRAW_RESOLUTION` | own (RESOLUTION_AUTHOR) | own | own | own | — | — | scope | — | scope (решения органа) | — | — | — | — | — |
 | `CREATE_SUBTASK` | own (RESPONSIBLE) | own | own | own | — | — | scope (вне контура) | — | — | — | — | — | — | — |
 | `REPORT` | own | own | own | own | — | — | — | — | — | — | — | — | — | — |
 | `CLOSE_TASK` | own (TASK_CONTROLLER) | own | own | own | — | — | scope | — | scope (решения органа) | — | — | — | — | — |
@@ -153,6 +158,7 @@ allowed(subject, action, document) =
 | `CHANGE_DEADLINE` | own (запрос) | own (решение по подчинённым) | own | own | — | — | scope | — | — | — | — | — | — | — |
 | `REASSIGN` | — | scope (своё поддерево) | scope | scope | — | — | scope | — | — | — | — | — | — | — |
 | `SEND` | — | — | — | — | scope | scope | — | — | scope (выписки) | — | — | — | — | — |
+| `CANCEL_SEND` | — | — | — | — | scope | scope | — | — | scope | — | — | — | — | — |
 | `SHARE` | реляц.* (READ, ≤ 30 дней) | scope | scope | scope | scope | scope | scope | — | scope | — | — | — | — | — |
 | `MANAGE_ACCESS` | own (отозвать своё) | scope | — | — | scope | scope | — | — | scope | — | — | ✓ (гриф, допуски) | — | — |
 | `EXPORT` | — | scope | scope | scope | scope | scope | scope | scope | scope | — | — | — | ✓ | — |
@@ -180,20 +186,28 @@ allowed(subject, action, document) =
 |---|---|---|
 | `INTAKE` | `TAKE_INTAKE`, `EDIT_CONTENT`, `DELETE_DRAFT` (как мусор) | `REGISTER` до `DRAFT` |
 | `DRAFT` | `EDIT_CONTENT`, `EDIT_SERVICE`, `DELETE_DRAFT`, `START_ROUTE`, `REGISTER` (входящие), `SHARE`, `COMMENT` | `SIGN`, `SEND`, `ADD_RESOLUTION` |
-| `ON_APPROVAL` | `DECIDE`, `COMMENT`, `ADD_PARTICIPANT`, `RECALL`, `EDIT_SERVICE`, `SHARE` | `EDIT_CONTENT` (только через `REWORK`), `DELETE_DRAFT`, `REGISTER` |
+| `ON_APPROVAL` | `DECIDE`, `COMMENT`, `ADD_PARTICIPANT`, `RECALL`, `REPLACE_SIGNATORY` (подписант будущего этапа — служебное поле), `EDIT_SERVICE`, `SHARE` | `EDIT_CONTENT` (только через `REWORK`), `DELETE_DRAFT`, `REGISTER` |
 | `REWORK` | `EDIT_CONTENT` (новая версия), `START_ROUTE` (повторно), `RECALL`, `COMMENT` | `DECIDE`, `SIGN` |
 | `ON_SIGNING` | `SIGN`, `REPLACE_SIGNATORY` (с причиной, запись в лист), `RECALL` (с причиной), `COMMENT` | `EDIT_CONTENT`, `ADD_PARTICIPANT` |
-| `SIGNED` | `REGISTER`, `EDIT_SERVICE`, `SHARE` | `EDIT_CONTENT`, `DELETE_DRAFT`, `DECIDE` |
+| `SIGNED` | `REGISTER`, `WITHHOLD` (двое), `EDIT_SERVICE`, `SHARE` | `EDIT_CONTENT`, `DELETE_DRAFT`, `DECIDE` |
 | `REGISTERED` | `ADD_RESOLUTION`, `FORWARD`, `SEND`, `CORRECT_REG`, `CANCEL_REG` (если нет поручений), `EDIT_SERVICE`, `SHARE`, `FILE_TO_CASE` (без резолюции) | `EDIT_CONTENT`, `DELETE_DRAFT`, `START_ROUTE` (кроме внутреннего ознакомления) |
-| `ON_RESOLUTION` | `ADD_RESOLUTION`, `EDIT_SERVICE`, `SHARE`, `FORWARD` | `EDIT_CONTENT`, `CANCEL_REG`, `FILE_TO_CASE` |
-| `IN_EXECUTION` | `CREATE_SUBTASK`, `REPORT`, `CLOSE_TASK`, `CANCEL_TASK`, `CHANGE_DEADLINE`, `REASSIGN`, `ADD_RESOLUTION` (повторная), `EDIT_SERVICE`, `SHARE` | `EDIT_CONTENT`, `CANCEL_REG`, `FILE_TO_CASE` |
-| `EXECUTED`, `FOR_INFO`, `ACKNOWLEDGED`, `SENT`, `DELIVERED` | `EDIT_SERVICE`, `SHARE`, `FILE_TO_CASE`, `ADD_RESOLUTION` (возобновление → `IN_EXECUTION`) | `EDIT_CONTENT`, `CANCEL_REG` |
+| `ON_RESOLUTION` | `ADD_RESOLUTION`, `CANCEL_REG` (нет поручений, кроме `CANCELLED`), `EDIT_SERVICE`, `SHARE`, `FORWARD` | `EDIT_CONTENT`, `FILE_TO_CASE` |
+| `IN_EXECUTION` | `CREATE_SUBTASK`, `REPORT`, `CLOSE_TASK`, `CANCEL_TASK`, `WITHDRAW_RESOLUTION`, `CHANGE_DEADLINE`, `REASSIGN`, `ADD_RESOLUTION` (повторная), `EDIT_SERVICE`, `SHARE` | `EDIT_CONTENT`, `CANCEL_REG` (сначала `WITHDRAW_RESOLUTION`), `FILE_TO_CASE` |
+| `EXECUTED`, `ACKNOWLEDGED`, `DELIVERED` | `EDIT_SERVICE`, `SHARE`, `FILE_TO_CASE`, `ADD_RESOLUTION` (возобновление → `IN_EXECUTION`) | `EDIT_CONTENT`, `CANCEL_REG` |
+| `FOR_INFO` | `EDIT_SERVICE`, `SHARE`, `FILE_TO_CASE`, `ADD_RESOLUTION` (→ `ON_RESOLUTION` / `IN_EXECUTION`), `CANCEL_REG` (нет поручений, кроме `CANCELLED`), `FORWARD` | `EDIT_CONTENT` |
+| `SENT` | `CANCEL_SEND` (пока ни по одному адресату нет `DeliveryDelivered`), `EDIT_SERVICE`, `SHARE`, `FILE_TO_CASE` | `EDIT_CONTENT`, `CANCEL_REG` |
 | `ON_ACKNOWLEDGEMENT` | `DECIDE` («Ознакомлен»), `EDIT_SERVICE`, `SHARE`, `ADD_RESOLUTION`, `CANCEL_REG` (пока нет ни одной отметки и ни одного поручения по пунктам) | `EDIT_CONTENT` |
 | `DELIVERY_FAILED` | `SEND` (повтор другим каналом), `EDIT_SERVICE` (адрес, канал), `SHARE` | `EDIT_CONTENT`, `CANCEL_REG` |
 | `FORWARDED` | `READ_*` только; `EDIT_SERVICE` (связи) | Всё изменяющее |
 | `IN_CASE` | `ARCHIVE`, `EDIT_SERVICE` (только дело: перенос между делами архивариусом), `SHARE` | Всё остальное |
 | `ARCHIVED` | `READ_*`, `EXPORT`, `SET_LEGAL_HOLD` | Всё изменяющее |
 | `CANCELLED` | `READ_*` для `REGISTRAR`, `CHIEF_REGISTRAR`, `AUDITOR` | Всё |
+| `SUBMITTED`, `INCOMPLETE` (вопрос повестки) | `EDIT_CONTENT` (материалы, инициатор), `EDIT_SERVICE`, `RECALL` (снять вопрос → `WITHDRAWN`), `SHARE`, `COMMENT` | `REGISTER`, `SIGN`, `ADD_RESOLUTION` |
+| `SCHEDULED` (вопрос повестки) | `DECIDE` / `SIGN` (голос, бюллетень — члены органа), `COMMENT`, `RECALL` (снять с повестки), `EDIT_SERVICE` (возврат инициатору → `INCOMPLETE`), `SHARE` | `EDIT_CONTENT` |
+| `CONSIDERED` (вопрос повестки) | `EDIT_SERVICE`, `SHARE`, `CREATE_SUBTASK` (поручения из решения — секретарь) | Всё, что меняет решение и голоса; `EDIT_CONTENT` |
+| `WITHDRAWN` (вопрос повестки) | `READ_*`, `EDIT_SERVICE` (связи) | Всё изменяющее |
+
+Протокол (`PROTOCOL`) использует общие статусы `DRAFT → ON_SIGNING → SIGNED → REGISTERED`; статусы заседания `PROTOCOL_DRAFT` / `PROTOCOL_SIGNING` — зеркало этих статусов на `Meeting` (документ 7, п. 7.4). `SET_LEGAL_HOLD` разрешён `SECURITY_OFFICER` в любом статусе начиная с `REGISTERED` (входящие) или `SIGNED` (остальные) и в строках не перечисляется.
 
 Инвариант: с момента `REGISTERED` (входящие) или `SIGNED` (исходящие, внутренние) **содержимое оригинала неизменяемо**. Любая правка после этого — новая версия или новый документ со связью.
 
@@ -247,6 +261,7 @@ allowed(subject, action, document) =
 | `OFFICE_ADMIN` не читает документы | Настраивает маршруты и формы, но тестирует на обезличенных данных песочницы |
 | Аварийный доступ (break-glass) | `SECURITY_OFFICER` + `CHIEF_REGISTRAR` вдвоём выдают временный `SHARED(READ)` на документ или контур; срок ≤ 24 ч; уведомление `AUDITOR` и владельцу контура; отчёт обязателен |
 | Самосогласование | Участник маршрута не может быть одновременно автором и единственным согласующим этапа (пропуск `SKIPPED` фиксируется) |
+| Аннулирование регистрации — четыре глаза | Инициирует `REGISTRAR` запросом (служебное поле с причиной), исполняет `CHIEF_REGISTRAR` — единственный держатель `CANCEL_REG`. В ENT инициатор и исполнитель — разные люди (валидация); в LITE правило вырождается по строке ниже |
 | Подписант ≠ регистратор исходящего | Настройка юрлица; в LITE выключена (директор и секретарь могут совпадать) |
 | Вырождение правила двух лиц (LITE) | Действия «на двоих» (аннулирование с подтверждением, «не выпускать», снятие закрытого доступа) при совпадении обоих полномочий на одном человеке выполняются одним лицом с повторным вводом пароля и пометкой аудита «одно лицо». Включается только при выключенном разделении обязанностей |
 | Запрет вырождения (ENT) | При включённом разделении обязанностей валидация требует второе лицо («назначьте второго»); мастер отклоняет назначение Делопроизводителя(`CHIEF`) на первое лицо юрлица |
