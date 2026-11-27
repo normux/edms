@@ -10,6 +10,7 @@ allowed(subject, action, document) =
   AND statusAllows(document.kind, document.status, action)                  -- 10.5  что вообще можно в этом статусе
   AND scopeOk(subject, document)                                            -- 10.6  контур видимости
   AND clearanceOk(subject, document.classification)                         -- 10.7  гриф и допуск
+  AND accessModeOk(subject, document)                                       -- 10.7.1 закрытый доступ
   AND NOT legalHold(document, action)                                       -- 10.8  юридическая блокировка
 ```
 
@@ -68,6 +69,8 @@ allowed(subject, action, document) =
 | `MEETING_MEMBER` | Член органа, в повестке заседания которого есть документ |
 
 ### C. Замещение
+
+Сущности `Substitution` (замещение на период отсутствия), `Assignment{type = ACTING}` (и. о. по приказу) и `PowerOfAttorney` (доверенность на подписание) описаны в [документе 13, п. 13.10](04-domain-data-model.md). Ниже — только правило вычисления прав.
 
 Замещающий получает **реляционные и назначенные роли замещаемого** в области действия правила `Substitution` (виды документов, роли), кроме роли Администратор (все расширения) и расширения `AUDIT` — они не замещаются автоматически. Все действия замещающего пишутся в аудит с пометкой «за кого».
 
@@ -162,7 +165,7 @@ allowed(subject, action, document) =
 | Вид | Отличие |
 |---|---|
 | Входящий | `EDIT_CONTENT` после `REGISTERED` недоступен никому (только `CORRECT_REG`); `ADD_RESOLUTION` — у адресата и его руководителей вверх |
-| Исходящий | `SIGN` только `SIGNATORY` из таблицы подписантов юрлица; `SEND` после `REGISTERED`; `AUTHOR` сохраняет `READ_*` после отправки |
+| Исходящий | `SIGN` только `SIGNATORY` из таблицы подписантов юрлица, И. о. такой должности или держатель активной `PowerOfAttorney`, покрывающей вид и сумму (документ 13, З1–З3); замещение (`Substitution`) право подписи не передаёт; `SEND` после `REGISTERED`; `AUTHOR` сохраняет `READ_*` после отправки |
 | Внутренний | `ACKNOWLEDGER` получает `READ_CARD`, `READ_FILES` и действие «Ознакомлен» (частный случай `DECIDE`) |
 | Обращение | Персональные данные заявителя видят только `REGISTRAR`, `RESPONSIBLE`, `CONTROLLER`, `TOP_MANAGER`; остальным — маскированная карточка; `EXPORT` обращений требует `SECURITY_OFFICER` или `CONTROLLER` |
 | Вопрос повестки / протокол | `READ_*` только членам органа, секретарю, инициатору вопроса; выписка видна её адресатам; поимённые голоса при тайном голосовании — только `AUDITOR` |
@@ -183,6 +186,8 @@ allowed(subject, action, document) =
 | `ON_RESOLUTION` | `ADD_RESOLUTION`, `EDIT_SERVICE`, `SHARE`, `FORWARD` | `EDIT_CONTENT`, `CANCEL_REG`, `FILE_TO_CASE` |
 | `IN_EXECUTION` | `CREATE_SUBTASK`, `REPORT`, `CLOSE_TASK`, `CANCEL_TASK`, `CHANGE_DEADLINE`, `REASSIGN`, `ADD_RESOLUTION` (повторная), `EDIT_SERVICE`, `SHARE` | `EDIT_CONTENT`, `CANCEL_REG`, `FILE_TO_CASE` |
 | `EXECUTED`, `FOR_INFO`, `ACKNOWLEDGED`, `SENT`, `DELIVERED` | `EDIT_SERVICE`, `SHARE`, `FILE_TO_CASE`, `ADD_RESOLUTION` (возобновление → `IN_EXECUTION`) | `EDIT_CONTENT`, `CANCEL_REG` |
+| `ON_ACKNOWLEDGEMENT` | `DECIDE` («Ознакомлен»), `EDIT_SERVICE`, `SHARE`, `ADD_RESOLUTION` | `EDIT_CONTENT`, `CANCEL_REG` |
+| `DELIVERY_FAILED` | `SEND` (повтор другим каналом), `EDIT_SERVICE` (адрес, канал), `SHARE` | `EDIT_CONTENT`, `CANCEL_REG` |
 | `FORWARDED` | `READ_*` только; `EDIT_SERVICE` (связи) | Всё изменяющее |
 | `IN_CASE` | `ARCHIVE`, `EDIT_SERVICE` (только дело: перенос между делами архивариусом), `SHARE` | Всё остальное |
 | `ARCHIVED` | `READ_*`, `EXPORT`, `SET_LEGAL_HOLD` | Всё изменяющее |
@@ -212,6 +217,21 @@ allowed(subject, action, document) =
 | `SECRET` (если применимо) | Отдельный контур, отдельная инсталляция или сегмент | Вне данного PRD |
 
 Правило: гриф **сужает** результат всех предыдущих проверок, никогда не расширяет. Допуск назначает `SECURITY_OFFICER` на должность с периодом. Повышение грифа — `MANAGE_ACCESS` у `SECURITY_OFFICER` или `CHIEF_REGISTRAR`; понижение — только `SECURITY_OFFICER`. При повышении грифа все `SHARED` без допуска отзываются автоматически с уведомлением.
+
+### 10.7.1. Закрытый доступ (`accessModeOk`, флаг `security.restricted_access`)
+
+Гриф отвечает на вопрос «есть ли у субъекта допуск», но внутри допуска видимость всё равно идёт по контуру и иерархии. Для документов руководства (кадровые решения, сделки, конфликты) нужен режим, где иерархия выключена: `Document.accessMode = RESTRICTED`.
+
+| Элемент | Правило |
+|---|---|
+| `accessModeOk` | Истина, если `accessMode = SCOPE`, **или** субъект есть в проекции `DocumentParticipant` документа, **или** субъект — `AUDITOR` (чтение), `SECURITY_OFFICER` (карточка без файлов), `CHIEF_REGISTRAR` журнала с `isRestricted = true` |
+| Что выключается | `scopeOk` по контуру, видимость по поддереву у `UNIT_HEAD`, `CURATOR`, `TOP_MANAGER`, `PARTICIPANT_MANAGER`; поиск по существованию; документ не входит в счётчики журналов и отчётов для не-участников |
+| Исполнители | Получают доступ через поручение с `Task.visibilityGrant` (`FULL` / `CARD_AND_SHAREABLE` / `TASK_ONLY`); по умолчанию для `RESTRICTED` — карточка и вложения, помеченные автором резолюции как доступные |
+| Кто ставит / снимает | Ставит `AUTHOR` до регистрации, `TOP_MANAGER`, `CHIEF_REGISTRAR`, `SECURITY_OFFICER`; снимает `SECURITY_OFFICER` (в LITE — тот же человек, что `CHIEF_REGISTRAR`) с причиной |
+| Отношение к грифу | Независимы и складываются: `RESTRICTED + CONFIDENTIAL` требует и участия, и допуска; `RESTRICTED` работает без грифов, поэтому доступен в LITE одним чекбоксом |
+| `EXPORT`, `DOWNLOAD` | `EXPORT` только `AUDITOR`; `DOWNLOAD` с водяным знаком |
+
+Подробно — [документ 13, п. 13.11](04-domain-data-model.md).
 
 ## 10.8. Юридическая блокировка (Legal Hold)
 

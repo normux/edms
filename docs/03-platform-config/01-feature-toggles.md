@@ -46,6 +46,7 @@
 | `security.classification` | Грифы ограничения доступа (ДСП, Конфиденциально) и допуски | off | on | — | UI, DATA |
 | `security.branch_isolation` | Документы филиала по умолчанию не видны другим филиалам | off | on | `org.multi_branch` | DATA |
 | `security.unit_scoped_visibility` | Видимость по умолчанию только внутри подразделения-владельца | off | on | `org.deep_hierarchy` | DATA |
+| `security.restricted_access` | Режим «Закрытый доступ» (`accessMode = RESTRICTED`): документ видят только явные участники, иерархия и контуры не действуют; не требует грифов | on | on | — | UI, DATA |
 
 ### Резолюции и контроль
 
@@ -69,6 +70,7 @@
 | `signature.qualified` | УКЭП через crypto-svc (иначе ПЭП) | off (вкл. по запросу) | on | — | PROC |
 | `signature.timestamp` | Штамп времени TSA при подписании | off | on | `signature.qualified` | PROC |
 | `signature.approval_sheet_pdf` | Генерация листа согласования PDF с QR | on | on | — | PROC |
+| `signature.power_of_attorney` | Доверенности на подписание (`PowerOfAttorney`): проверка права подписи по виду, сумме и сроку; штамп «по доверенности» | off | on | — | UI, DATA, PROC |
 
 ### Коллегиальные органы и прочее
 

@@ -8,7 +8,7 @@
 
 | Сущность | Назначение | Ключевые атрибуты |
 |---|---|---|
-| `Document` (базовый тип) | Любая регистрируемая единица | `kind` (INCOMING / OUTGOING / INTERNAL / APPEAL), `docType` (письмо, приказ, служебная записка, жалоба…), `regNumber`, `regDate`, `journal`, `registrationPoint`, `ownerUnit`, `summary`, `status`, `classification`, `case` (дело), `links[]`, `attachments[]` |
+| `Document` (базовый тип) | Любая регистрируемая единица | `kind` (INCOMING / OUTGOING / INTERNAL / APPEAL / AGENDA_ITEM / PROTOCOL — полный атрибутный состав в документе 13), `docType` (письмо, приказ, служебная записка, жалоба…), `regNumber`, `regDate`, `journal`, `registrationPoint`, `ownerUnit`, `summary`, `status`, `classification`, `case` (дело), `links[]`, `attachments[]` |
 | `IncomingDocument` | Входящий | `correspondent`, `outgoingNumber`, `outgoingDate`, `receivedVia` (канал), `deliveryType`, `addressee` (кому адресовано), `resolutionRequired` |
 | `OutgoingDocument` | Исходящий | `addressees[]`, `signatory`, `legalEntity`, `inReplyTo`, `sendVia`, `deliveryStatus` |
 | `InternalDocument` | Внутренний | `author`, `addresseeUnits[]`, `requiresAcknowledgement` (ознакомление) |
@@ -18,7 +18,7 @@
 | `NumberingSequence` | Счётчик | `scope` (JOURNAL / REGISTRATION_POINT / LEGAL_ENTITY / GLOBAL), `resetPolicy` (YEARLY / NEVER), `current`, `reservations[]` |
 | `IntakeItem` | Единица очереди предрегистрации | `source` (адаптер `IntakePort`: EMAIL / EDO / SCANNER / PORTAL / API), `rawPayload`, `suggestedKind`, `suggestedFields`, `duplicateOf`, `status` |
 | `Attachment` | Файл с версиями | `versions[]`, `isOriginal`, `signedPdf`, `qrVerificationUrl` |
-| `DocumentLink` | Связь документов | `type` (IN_REPLY_TO / SUPERSEDES / RELATED / BASIS_FOR) |
+| `DocumentLink` | Связь документов | `type` (IN_REPLY_TO / IN_EXECUTION_OF / CANCELS / AMENDS / SUPERSEDES / FORWARDED_TO / DUPLICATE_OF / RELATED / DERIVED_FROM), обратные имена и побочные эффекты — документ 13, п. 13.8 |
 
 ## 4.3. Нумерация
 
@@ -51,6 +51,8 @@
 
 ## 4.4. State-машина документа
 
+Ниже — сокращённый вид. Полные таблицы переходов с условиями, правами и побочными эффектами (возврат на доработку, отзыв, отказ в подписании, аннулирование) — [документ 14](../01-domain-model/05-lifecycles.md); при расхождении он главнее.
+
 ### Входящий / обращение
 
 | Из | В | Триггер | Условие | Кто |
@@ -72,7 +74,10 @@
 | Из | В | Триггер |
 |---|---|---|
 | `DRAFT` | `ON_APPROVAL` | «Отправить на согласование» (маршрут из Модуля 3) |
-| `ON_APPROVAL` | `DRAFT` | Возврат на доработку |
+| `ON_APPROVAL` | `REWORK` | Возврат на доработку (`REJECTED` или блокирующие замечания) |
+| `REWORK` | `ON_APPROVAL` | Новая версия, «Повторно на согласование» (по `reworkPolicy`) |
+| `ON_APPROVAL`, `REWORK`, `ON_SIGNING` | `DRAFT` | Отзыв автором; маршрут `CANCELLED` |
+| `ON_SIGNING` | `REWORK` | Отказ подписанта с причиной |
 | `ON_APPROVAL` | `ON_SIGNING` | Все этапы согласования пройдены |
 | `ON_SIGNING` | `SIGNED` | Подписант подписал (ПЭП / УКЭП) |
 | `SIGNED` | `REGISTERED` | Присвоение номера (авто или регистратором) |
@@ -131,7 +136,7 @@
 | Одно письмо на два филиала | Регистрируется в каждом; связь `RELATED`; ГО видит обоих при сквозном поиске |
 | Ошибка в корреспонденте после регистрации | Корректировка через процедуру; старое значение в истории; номер не меняется |
 | Регистратор ушёл в отпуск, очередь растёт | Роль `REGISTRAR` назначена на несколько должностей точки регистрации; очередь общая, элементы блокируются при «Взять» |
-| Входящий ответ на наш исходящий | Автопоиск по `inReplyTo` в тексте / номеру; связь `IN_REPLY_TO`; исходящий получает статус «Получен ответ» |
+| Входящий ответ на наш исходящий | Автопоиск по `inReplyTo` в тексте / номеру; связь `IN_REPLY_TO`; у исходящего вычисляемый признак `hasReply = true` (статус не меняется) |
 | Корреспондент в чёрном списке (спам) | Элемент очереди помечается, регистрация требует подтверждения |
 | Email с 15 вложениями, часть — подпись в картинке | Все файлы в `IntakeItem`; регистратор отмечает, что относится к документу; мусор удаляется до регистрации |
 | Исходящий подписан на бумаге до внесения в систему | Резерв номера (4.3), затем прикрепление скана, статус `SIGNED` с типом подписи `PAPER` |
