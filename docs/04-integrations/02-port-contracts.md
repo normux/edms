@@ -117,13 +117,13 @@
 |---|---|
 | Назначение | Отправить зарегистрированный документ адресатам и получить юридически значимые квитанции |
 | К→А | `send(delivery)`; `cancel(deliveryId)` (если канал позволяет); `getStatus(deliveryId)`; `health()` |
-| А→К | События `DeliveryAccepted{deliveryId, channelRef}`, `DeliveryDelivered{deliveryId, deliveredAt, receipt{file?, signature?}}`, `DeliveryRead{deliveryId, readAt}`, `DeliveryFailed{deliveryId, code, retryable, reason}`, `DeliveryRejected{deliveryId, reason}` (адресат отказал) |
+| А→К | События `DeliveryAccepted{deliveryId, channelRef}`, `DeliveryDelivered{deliveryId, deliveredAt, receipt{file?, signature?}}`, `DeliveryRead{deliveryId, readAt}`, `DeliveryFailed{deliveryId, code, retryable, reason}`, `DeliveryCancelled{deliveryId, cancelledAt, receipt?}`, `DeliveryRejected{deliveryId, reason}` (адресат отказал) |
 | Каноническая модель | `Delivery{deliveryId, documentRef, legalEntityRef, addressee{counterpartyRef, channelAddress}, files[]{uri, hash, isSigned}, subject, bodyText?, priority, requiresReadReceipt, metadata{regNumber, regDate, docType}}` |
 | Область действия | Экземпляр → юрлицо или точка регистрации (учётная запись у оператора, ящик филиала) |
 | Режим отказа | Ядро держит очередь отправки; `retryable` — повтор до 24 ч, затем задача регистратору «отправить иначе»; `DELIVERY_FAILED` в карточке документа |
 | Идемпотентность | `deliveryId` = `operationId`; повтор `send` не отправляет дважды |
 | Квитанции | Файл квитанции и её подпись хранятся как вложение документа с типом `RECEIPT`; дата доставки — юридически значимое поле |
-| Статусы ядра | `SENT` после `DeliveryAccepted`; `DELIVERED` после `DeliveryDelivered`; `DELIVERY_FAILED` после `DeliveryFailed(retryable=false)` |
+| Статусы ядра | `SENT` после `DeliveryAccepted`; `DELIVERED` после `DeliveryDelivered`; `DELIVERY_FAILED` после `DeliveryFailed(retryable=false)`; возврат в `REGISTERED` после `DeliveryCancelled` (ответ на `cancel`, возможен только до `DeliveryDelivered`); `cancel` не поддерживается каналом → `CancelNotSupported`, документ остаётся `SENT` |
 | Адаптер по умолчанию `EmailSmtp` + `ManualDelivery` | SMTP без гарантированной квитанции (`DeliveryAccepted` сразу); `ManualDelivery` — регистратор отмечает «отправлено курьером/почтой» с реквизитами |
 | Контракт-тесты | Повторный `send` с тем же `deliveryId` возвращает тот же результат; `DeliveryFailed(retryable=true)` → повтор; `cancel` после `DeliveryDelivered` отвергается; квитанция сохраняется с хэшем |
 
