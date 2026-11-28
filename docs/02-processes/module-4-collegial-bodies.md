@@ -12,7 +12,7 @@
 |---|---|---|
 | `CollegialBody` | Орган | `name`, `kind` (SUPERVISORY_BOARD / MANAGEMENT_BOARD / COMMITTEE / COMMISSION), `legalEntity`, `chair`, `secretary`, `members[]`, `regulation`, `numberingSequence` (протоколы), `isActive` |
 | `Membership` | Член органа | `position` или `person`, `role` (CHAIR / DEPUTY_CHAIR / MEMBER / INVITED), `hasVote`, `validFrom`, `validTo` |
-| `Regulation` | Регламент | `quorumRule`, `decisionRules[]` (по типу вопроса), `materialsDeadlineDays`, `allowedFormats[]`, `absenteeVotingWindowDays`, `allowProxy`, `tieBreak` (CHAIR / REJECT / REVOTE), `secretBallotAllowed`, `allowDissentingOpinion` (по умолчанию да), `dissentingOpinionWindowDays` (0 = только до закрытия голосования) |
+| `Regulation` | Регламент | `quorumRule`, `decisionRules[]` (по типу вопроса), `materialsDeadlineDays`, `allowedFormats[]`, `absenteeVotingWindowDays`, `allowProxy`, `tieBreak` (CHAIR / REJECT / REVOTE), `secretBallotAllowed`, `allowDissentingOpinion` (по умолчанию да), `dissentingOpinionWindowDays` (0 = только до закрытия голосования), `quorumWaitMinutes` (ожидание кворума при открытии), `repeatMeetingQuorumRule` (кворум повторного заседания, если устав допускает пониженный) |
 | `QuestionType` | Тип вопроса | `name`, `requiredMaterials[]` (чеклист комплектности), `decisionRule`, `approvalRoute` (Модуль 3), `protocolTemplateSection` |
 | `AgendaItem` (вопрос) | Единица повестки | `body`, `type`, `initiator`, `speaker`, `title`, `materials[]`, `completenessStatus`, `draftDecision`, `status`, `meeting`, `conflictOfInterest[]`, `decision`, `votes[]`, `resultingTasks[]` |
 | `Meeting` (заседание) | Событие | `body`, `number`, `date`, `format` (IN_PERSON / REMOTE / ABSENTEE / MIXED), `status`, `agenda[]`, `attendance[]`, `protocol`, `quorumSnapshot` |
@@ -51,6 +51,7 @@
 | `VOTING_CLOSED` | `PROTOCOL_DRAFT` | Протокол сгенерирован |
 | `PROTOCOL_DRAFT` | `PROTOCOL_SIGNING` | Секретарь выверил и отправил на подпись |
 | `PROTOCOL_SIGNING` | `COMPLETED` | Подписи председателя и секретаря; выписки и поручения созданы |
+| `IN_SESSION`, `VOTING` | `NOT_HELD` | Кворум не собран по заседанию после `quorumWaitMinutes` (или окно заочного голосования истекло без кворума): все вопросы → `POSTPONED` → `SUBMITTED` с пометкой; согласования и комплектность вопросов сохраняются; формируется и подписывается протокол о несостоявшемся заседании; кнопка «Назначить повторное» создаёт `Meeting` со ссылкой и той же повесткой |
 | `*` до `IN_SESSION` | `CANCELLED` | Отмена с причиной |
 
 ## 7.5. Комплектность
@@ -70,6 +71,8 @@
 | Доверенность | `PROXY` засчитывается при `allowProxy`; один член не более одной доверенности |
 
 Отсутствие кворума по вопросу → решение `NO_QUORUM`, вопрос `POSTPONED` автоматически.
+
+Отсутствие кворума при открытии: секретарь ждёт `quorumWaitMinutes`; затем, по регламенту, подключает отсутствующих удалённо (`allowedFormats` содержит `REMOTE`, формат → `MIXED`), переводит вопросы в заочное голосование (`ABSENTEE`, требует `collegial.absentee_voting`) или закрывает заседание как `NOT_HELD`. Повторное заседание может использовать `repeatMeetingQuorumRule`.
 
 ### Правило решения
 
