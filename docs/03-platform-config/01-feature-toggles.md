@@ -57,7 +57,7 @@
 | `control.special_control` | Тип «особый контроль» с отдельным дашбордом первого лица | off | on | — | UI |
 | `control.deadline_change_approval` | Перенос срока только через заявку и согласие | off | on | — | PROC |
 | `control.escalation_chain` | Многошаговая эскалация по иерархии (иначе одно напоминание автору) | off | on | `org.deep_hierarchy` | PROC |
-| `control.auto_close_parent` | Родительское поручение закрывается автоматически после всех дочерних | on | off | `control.cascade` | PROC |
+| `control.auto_close_parent` | Родительское поручение закрывается автоматически после всех дочерних; без каскада действует тривиально | on | off | — | PROC |
 
 ### Маршруты и подписание
 

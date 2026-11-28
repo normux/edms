@@ -11,7 +11,7 @@
 | Сущность | Назначение | Ключевые атрибуты |
 |---|---|---|
 | `RouteTemplate` | Шаблон маршрута | `name`, `docTypes[]`, `stages[]`, `version`, `status` (DRAFT / PUBLISHED / RETIRED), `owner`, `reworkPolicy`, `allowAdhoc` |
-| `Stage` | Этап | `order`, `type` (APPROVAL / SIGNING / ACKNOWLEDGE / REGISTRATION / REVIEW / NOTIFY), `mode` (SEQUENTIAL / PARALLEL), `participants[]`, `completionRule` (ALL / ANY / N_OF_M), `slaDays`, `slaType`, `onSlaBreach` (REMIND / ESCALATE / AUTO_APPROVE), `condition` (DMN или выражение), `isBlockingOnRemarks` |
+| `Stage` | Этап | `order`, `type` (APPROVAL / SIGNING / ACKNOWLEDGE / REGISTRATION / REVIEW / NOTIFY), `mode` (SEQUENTIAL / PARALLEL), `participants[]`, `completionRule` (ALL / ANY / N_OF_M), `slaDays`, `slaType`, `onSlaBreach` (REMIND / ESCALATE / AUTO_APPROVE — последнее допустимо только для `APPROVAL` / `REVIEW`, студия не даёт поставить его на `SIGNING`, `REGISTRATION`, `ACKNOWLEDGE`), `condition` (DMN или выражение), `isBlockingOnRemarks` |
 | `ParticipantRule` | Кто участвует | `kind` (PERSON / POSITION / ORG_EXPR / ROLE / DMN), `value`, `isOptional`, `canDelegate` |
 | `RouteSelectionRule` | Выбор шаблона | DMN-таблица: вход — вид документа, подразделение, сумма, гриф, филиал, флаги; выход — `RouteTemplate` + параметры |
 | `RouteInstance` | Запущенный маршрут | `template` (снимок версии), `document`, `documentVersion`, `currentStage`, `status`, `startedAt`, `history[]` |
@@ -26,11 +26,11 @@
 
 | # | Этап | Тип | Режим | Участники | Срок | При нарушении | Условие |
 |---|---|---|---|---|---|---|---|
-| 1 | Руководитель автора | APPROVAL | — | `unit(author).head` | 2 р. д. | Напомнить → эскалировать | — |
-| 2 | Профильные службы | APPROVAL | PARALLEL, ALL | `role(LEGAL, rp(author))`; `role(FINANCE, rp(author))` если `doc.amount > 0` | 3 р. д. | Эскалировать | — |
+| 1 | Руководитель автора | APPROVAL | — | `unit(author).head` (должность автора на момент создания; `rp(doc)` и `ownerUnit(doc)` — по документу, а не по текущей должности автора) | 2 р. д. | Напомнить → эскалировать | — |
+| 2 | Профильные службы | APPROVAL | PARALLEL, ALL | `role(LEGAL, rp(doc))`; `role(FINANCE, rp(doc))` если `doc.amount > 0` | 3 р. д. | Эскалировать | — |
 | 3 | Куратор | APPROVAL | — | `curator(author)` | 2 р. д. | Напомнить | Пропустить, если `null` |
 | 4 | Подписание | SIGNING | SEQUENTIAL | `legalEntity(doc).signatory(doc.docType)` | 1 р. д. | Напомнить | — |
-| 5 | Регистрация | REGISTRATION | — | `role(REGISTRAR, rp(author))` | 1 р. д. | — | — |
+| 5 | Регистрация | REGISTRATION | — | `role(REGISTRAR, rp(doc))` | 1 р. д. | — | — |
 | 6 | Ознакомление | ACKNOWLEDGE | PARALLEL | `doc.addresseeUnits.*.members` | 5 р. д. | — | только INTERNAL |
 
 Тот же DSL в LITE для исходящего: 1) Руководитель — APPROVAL `unit(author).head`, 2) Подписание — `root.head`, 3) Регистрация — `role(REGISTRAR)`. Три строки, созданы мастером.
@@ -68,7 +68,7 @@
 ### Сроки этапа
 
 - Отсчёт по `WorkCalendar` точки регистрации участника.
-- `REMIND` — уведомление участнику; `ESCALATE` — его руководителю и автору; `AUTO_APPROVE` — выключен по умолчанию, включается на уровне этапа с явным предупреждением и помечается в листе «согласовано по умолчанию».
+- `REMIND` — уведомление участнику; `ESCALATE` — его руководителю и автору; `AUTO_APPROVE` — выключен по умолчанию, включается на уровне этапа с явным предупреждением и помечается в листе «согласовано по умолчанию»; для этапов `SIGNING`, `REGISTRATION`, `ACKNOWLEDGE` запрещён валидацией: подпись и номер «по умолчанию» не существуют.
 - Замещение: активная `Substitution` перенаправляет задачу; в листе — «за кого».
 
 ### Подписание
