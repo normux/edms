@@ -47,7 +47,7 @@
 | Назначение | Мастер-данные структуры и кадровых событий по узлам своей области действия |
 | К→А | `fullExport(cursor?)`; `health()` |
 | А→К | `upsertUnits(batch)`, `upsertPositions(batch)`, `upsertAssignments(batch)`, `upsertAbsences(batch)` с `sourceId`, `revision`; события `HireEvent`, `TransferEvent`, `DismissalEvent`, `AbsenceStarted`, `AbsenceEnded`, `UnitReorganized{from[], to, kind: MERGE\|SPLIT\|RENAME\|MOVE}` |
-| Каноническая модель | `HrUnit{externalId, parentExternalId?, name, code?, type?, validFrom, validTo?}`, `HrPosition{externalId, unitExternalId, title, isHead, rank?}`, `HrAssignment{personKey, positionExternalId, type: PRIMARY\|SECONDARY\|ACTING, from, to?}`, `HrAbsence{personKey, from, to, kind: VACATION\|SICK\|TRIP\|OTHER, substitutePersonKey?}` |
+| Каноническая модель | `HrUnit{externalId, parentExternalId?, name, code?, type?, validFrom, validTo?}`, `HrPosition{externalId, unitExternalId, title, isHead, rank?}`, `HrAssignment{personKey, positionExternalId, type: PRIMARY\|SECONDARY\|ACTING, from, to?}`, `HrAbsence{personKey, from, to, kind: VACATION\|SICK\|TRIP\|OTHER, substitutePersonKey?}`, `HrTransfer{personKey, fromPositionExternalId, toPositionExternalId, effectiveDate}` (тело `TransferEvent`). Адаптер по умолчанию `ManualHr` (редактор оргструктуры, CSV) публикует те же события, что внешние адаптеры |
 | Область действия | Экземпляр — мастер только для узлов из `scopeUnits[]`; узлы вне области не трогает, даже если присылает |
 | Режим отказа | Очередь событий 24 ч; ядро работает на последних данных; затем предупреждение |
 | Идемпотентность | `revision` на источник; `externalId` стабилен |
@@ -153,7 +153,7 @@
 | Назначение | Генерация документов из шаблонов, конвертация в PDF, штампы, QR, объединение файлов, предпросмотр |
 | К→А | `render(templateRef, data, output: PDF\|DOCX)`; `convert(fileUri, to: PDF)`; `stamp(fileUri, stamps[])`; `merge(fileUris[])`; `preview(fileUri, page)` → изображение; `validateTemplate(templateRef)` → список плейсхолдеров и ошибок; `health()` |
 | А→К | События `RenderCompleted{operationId, fileUri, hash, pages}`, `RenderFailed{operationId, code, reason}` |
-| Каноническая модель | `Stamp{kind: REGISTRATION\|SIGNATURE\|QR\|WATERMARK, page: FIRST\|LAST\|ALL\|n, position{anchor, dx, dy}, payload{text?, qrUrl?, image?}}`, `RenderData` — JSON по схеме типа документа + `participants[]`, `signatures[]` |
+| Каноническая модель | `Stamp{kind: REGISTRATION\|SIGNATURE\|QR\|WATERMARK, page: FIRST\|LAST\|ALL\|n, position{anchor, dx, dy}, payload{text?, qrUrl?, image?}}`, `RenderData` — JSON по схеме типа документа + `participants[]`, `signatures[]{signer, signerPosition, onBehalfOf?{position, person}, signedAt, type}` (блок подписи рендерится с должностью фактического подписанта и пометкой «и. о.» / «за») |
 | Область действия | Общий для инсталляции; шаблоны — по юрлицу |
 | Режим отказа | Асинхронно; карточка показывает «формируется»; подписание ждёт готового PDF; при отказе — задача регистратору и возможность загрузить PDF вручную |
 | Идемпотентность | `operationId`; результат кэшируется по хэшу входа (`templateRef + templateVersion + data + stamps`) |

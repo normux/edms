@@ -15,10 +15,10 @@
 | `ParticipantRule` | Кто участвует | `kind` (PERSON / POSITION / ORG_EXPR / ROLE / DMN), `value`, `isOptional`, `canDelegate` |
 | `RouteSelectionRule` | Выбор шаблона | DMN-таблица: вход — вид документа, подразделение, сумма, гриф, филиал, флаги; выход — `RouteTemplate` + параметры |
 | `RouteInstance` | Запущенный маршрут | `template` (снимок версии), `document`, `documentVersion`, `currentStage`, `status`, `startedAt`, `history[]` |
-| `ApprovalTask` | Задача участнику | `stage`, `assignee`, `decision` (APPROVED / APPROVED_WITH_REMARKS / REJECTED / DELEGATED / SKIPPED), `comment`, `attachments[]`, `decidedAt`, `signature` |
+| `ApprovalTask` | Задача участнику | `stage`, `assigneePosition`, `assigneePerson` (кто разрешён на момент создания; при перерасчёте этапа — новая задача, старая закрывается «переназначена»), `decision` (APPROVED / APPROVED_WITH_REMARKS / REJECTED / DELEGATED / SKIPPED), `comment`, `attachments[]`, `decidedAt`, `signature` |
 | `Remark` | Замечание к тексту | `anchor` (страница / фрагмент), `text`, `status` (OPEN / RESOLVED / DECLINED) |
 | `ApprovalSheet` | Лист согласования | PDF с участниками, решениями, временем, подписями, QR |
-| `SignatureRecord` | Факт подписания | `signer`, `type` (SIMPLE / QUALIFIED / PAPER), `certificate`, `timestamp` (TSA), `fileHash`, `signedFile` |
+| `SignatureRecord` | Факт подписания | `signer`, `signerPosition`, `onBehalfOf` (должность и лицо, за которое подписано по замещению или как и. о.; `null` при подписи за себя), `type` (SIMPLE / QUALIFIED / PAPER), `certificate`, `timestamp` (TSA), `fileHash`, `signedFile` |
 
 ## 6.3. Route DSL (как это видит администратор)
 
@@ -53,7 +53,7 @@
 | `APPROVED_WITH_REMARKS` | Этап продолжается, замечания видны автору и следующим; `isBlockingOnRemarks = true` превращает в возврат |
 | `REJECTED` | Срабатывает `reworkPolicy` |
 | `DELEGATED` | Задача передана другому (если `canDelegate`), в листе — оба имени |
-| `SKIPPED` | Системное: участник = автор, участник уже решил на этом маршруте, участник `null` при `isOptional` |
+| `SKIPPED` | Системное: участник = автор (только на этапах `APPROVAL` / `REVIEW`; на `SIGNING` и `REGISTRATION` автор может быть подписантом и регистратором), участник уже решил на этом маршруте, участник `null` при `isOptional` |
 
 ### Политика доработки (`reworkPolicy`)
 
@@ -120,7 +120,7 @@
 | Согласующий = автор | `SKIPPED`, в листе отмечено |
 | Один человек в двух этапах | Один раз; второе вхождение `SKIPPED` со ссылкой на первое решение |
 | Должность вакантна | Fallback по оргструктуре (документ 2, п. 2.5); если никого — задача владельцу шаблона с выбором; `owner = null` (шаблон создан мастером) означает «все Администраторы с `CONFIG` в контексте документа» |
-| Участник уволен или переведён во время этапа | Задачи маршрута позиционные: выражение этапа вычисляется заново (новый руководитель, и. о., fallback); принятые решения остаются в листе с должностью на момент решения |
+| Участник уволен или переведён во время этапа | Задачи маршрута позиционные (кроме `ACKNOWLEDGE`: ознакомление персонально и остаётся за человеком): выражение этапа вычисляется заново (новый руководитель, и. о., fallback); для `SIGNING` — не автоматически, а задача автору и регистратору «Выбрать подписанта»; принятые решения остаются в листе с должностью на момент решения |
 | Параллельный этап: один отклонил, остальные ещё думают | Этап → `FAILED` немедленно (настройка «ждать всех» по умолчанию off), остальные задачи закрываются как «неактуально» |
 | Куратор отсутствует в LITE | Этап с `curator(author) = null` и `isOptional` пропускается молча |
 | Документ изменился после двух согласований | Предложение аннулировать; отказ с комментарием |
