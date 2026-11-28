@@ -46,6 +46,7 @@
 | `security.classification` | Грифы ограничения доступа (ДСП, Конфиденциально) и допуски | off | on | — | UI, DATA |
 | `security.branch_isolation` | Документы филиала по умолчанию не видны другим филиалам | off | on | `org.multi_branch` | DATA |
 | `security.unit_scoped_visibility` | Видимость по умолчанию только внутри подразделения-владельца | off | on | `org.deep_hierarchy` | DATA |
+| `security.intake_sandbox` | Динамический анализ вложений в песочнице (документ 3.2, п. 3.2.9.1); без флага — статическая проверка `BuiltInAv` | off | on | адаптер `ContentScanPort` с динамическим анализом | PROC |
 
 ### Резолюции и контроль
 
@@ -69,6 +70,8 @@
 | `signature.qualified` | УКЭП через crypto-svc (иначе ПЭП) | off (вкл. по запросу) | on | — | PROC |
 | `signature.timestamp` | Штамп времени TSA при подписании | off | on | `signature.qualified` | PROC |
 | `signature.approval_sheet_pdf` | Генерация листа согласования PDF с QR | on | on | — | PROC |
+| `signature.system_seal` | Печать системы на манифестах регистрации и печатных визуализациях (документ 3.2, п. 3.2.9.3) | off | on | `signature.qualified` | PROC |
+| `signature.ltv` | Усиление подписей до LT / LTA и архивные штампы времени по расписанию | off | on | `signature.timestamp` | PROC |
 
 ### Коллегиальные органы и прочее
 
@@ -79,7 +82,9 @@
 | `substitution.scoped` | Замещение с ограничением по типам документов и ролям | off | on | — | PROC |
 | `substitution.from_hr` | Автозамещение по отсутствиям, приходящим через `HrPort` | off | on | `identity.hr_adapter` | PROC |
 | `ai.extraction` | Предзаполнение карточки из скана | on (если к `AiPort` подключён адаптер, иначе скрыто) | on | адаптер `AiPort` ≠ `NoopAi` | UI |
-| `channels.edo_operator` / `channels.gov_gateway` / `channels.hybrid_mail` | Внешние каналы обмена (адаптеры `IntakePort` / `DeliveryPort`) | off | по проекту | подключённый адаптер | PROC |
+| `channels.edo_operator` / `channels.gov_gateway` / `channels.hybrid_mail` | Внешние каналы обмена (адаптеры `IntakePort` / `DeliveryPort`); `channels.edo_operator` требует `signature.qualified` | off | по проекту | подключённый адаптер | PROC |
+| `channels.secure_mail` | Защищённая почта / ведомственный контур с квитанциями о регистрации у получателя | off | по проекту | `signature.qualified`, подключённый адаптер | PROC |
+| `channels.external_control` | Онлайн-обмен с госсистемами контроля исполнения через `ExternalControlPort`; без флага внешние поручения ведутся через `ManualExternalControl` | off | по проекту | подключённый адаптер | PROC |
 | `ui.compact` | Компактная карточка: сворачивание редко используемых панелей | on | off | — | UI |
 
 ### Правила реестра
