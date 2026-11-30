@@ -21,8 +21,8 @@
 | `HrPort` | Оргструктура, должности, назначения, кадровые события (приём, перевод, увольнение), отсутствия | `ManualHr` (редактор оргструктуры + CSV-импорт) | `OneC_ZUP`, `SapHcm`, `BambooHr`, `GenericHrFile` (CSV/XLSX по схеме) | identity-sync |
 | `CalendarPort` | Производственный календарь: праздники, переносы, рабочие часы по региону | `BuiltInCalendar` (редактируемый вручную + годовые шаблоны в поставке) | `GovCalendarApi(country)`, `IcsFeed` | ядро |
 | `CounterpartyPort` | Поиск и обогащение корреспондентов по ИНН / названию, проверка статуса | `LocalDirectory` (ручной справочник) | `StateRegistry(country)`, `ErpCounterparties(1C)`, `EdoOperatorDirectory` | channel-gw |
-| `IntakePort` | Входящий поток документов до регистрации | `EmailImap` + `ScanFolder` (поставляются в ядре) | `EdoOperator(X)`, `GovGateway(X)`, `AppealsPortal`, `PartnerApi` | channel-gw |
-| `DeliveryPort` | Отправка документов наружу, квитанции о доставке | `EmailSmtp` + `ManualDelivery` (отметка «отправлено вручную») | `EdoOperator(X)`, `GovGateway(X)`, `HybridMail`, `Sms` | channel-gw |
+| `IntakePort` | Входящий поток документов до регистрации | `ManualUpload` (ручная загрузка в UI ядра) + `EmailImap` + `ScanFolder` (базовая поставка `channel-gw`) | `EdoOperator(X)`, `GovGateway(X)`, `AppealsPortal`, `PartnerApi` | channel-gw |
+| `DeliveryPort` | Отправка документов наружу, квитанции о доставке | `EmailSmtp` + `ManualDelivery` (пакет ручного обмена, отметка отправки, загрузка ответов) | `EdoOperator(X)`, `GovGateway(X)`, `HybridMail`, `Sms` | channel-gw |
 | `SignaturePort` | Подписание хэша, проверка подписи, штамп времени, сведения о сертификате | `SimpleSignature` (ПЭП: логин + подтверждение + аудит) | `CryptoPro`, `EImzo`, `EidasQes`, `CloudSign(provider)`, `Hsm` | crypto-svc |
 | `RenderPort` | docx → pdf, штампы, QR, объединение файлов | `BuiltInRender` (LibreOffice-based) | `ExternalRenderFarm` | render-svc |
 | `NotificationPort` | Доставка уведомлений пользователям | `InApp` + `Email` | `Telegram`, `Slack`, `Teams`, `Push(FCM/APNs)`, `Sms` | channel-gw |
@@ -77,7 +77,7 @@
 | `HrPort` | `ManualHr` | `OneC_ZUP` на ГО, `GenericHrFile` на часть филиалов, `ManualHr` на остальные |
 | `CalendarPort` | `BuiltInCalendar`, один регион | `BuiltInCalendar` по регионам или `GovCalendarApi` |
 | `SignaturePort` | `SimpleSignature` | `CryptoPro` / `EImzo` + `CloudSign` для мобильных |
-| `IntakePort` / `DeliveryPort` | `EmailImap`, `EmailSmtp`, `ScanFolder` | + операторы ЭДО, госшлюзы, гибридная почта по юрлицам |
+| `IntakePort` / `DeliveryPort` | `ManualUpload`, `ManualDelivery`, `EmailImap`, `EmailSmtp`, `ScanFolder` | + операторы ЭДО, госшлюзы, гибридная почта по юрлицам |
 | `AiPort` | `NoopAi` или `CloudLlm` | `LocalLlm` в контуре |
 | `AuditSinkPort` | `InternalAuditLog` | + `Siem` |
 | `ExternalControlPort` | `ManualExternalControl` | Адаптер госсистемы контроля на юрлица, которые получают внешние поручения |

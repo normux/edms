@@ -16,7 +16,7 @@
 | `Correspondent` | Контрагент / орган / физлицо | `type`, `name`, `inn`, `addresses`, `edoId`, `email`, `isBlacklisted`; обогащение через `CounterpartyPort` (по умолчанию `LocalDirectory`) |
 | `RegistrationJournal` | Журнал регистрации | `code`, `kind`, `registrationPoint`, `numberingSequence`, `mask`, `defaultRoute`, `defaultCase`, `isActive` |
 | `NumberingSequence` | Счётчик | `scope` (JOURNAL / REGISTRATION_POINT / LEGAL_ENTITY / GLOBAL), `resetPolicy` (YEARLY / NEVER), `current`, `reservations[]` |
-| `IntakeItem` | Единица очереди предрегистрации | `source` (адаптер `IntakePort`: EMAIL / EDO / SCANNER / PORTAL / API), `rawPayload`, `suggestedKind`, `suggestedFields`, `duplicateOf`, `status` |
+| `IntakeItem` | Единица очереди предрегистрации | `source` (адаптер `IntakePort`: EMAIL / EDO / GOV / SECURE_MAIL / SCANNER / PORTAL / API / MANUAL — ручная загрузка, документ 3.2, п. 3.2.12), `rawPayload`, `suggestedKind`, `suggestedFields`, `duplicateOf`, `status` |
 | `Attachment` | Файл с версиями | `versions[]`, `isOriginal`, `signedPdf`, `qrVerificationUrl` |
 | `DocumentLink` | Связь документов | `type` (IN_REPLY_TO / SUPERSEDES / RELATED / BASIS_FOR) |
 

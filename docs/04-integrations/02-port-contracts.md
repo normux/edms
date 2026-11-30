@@ -102,13 +102,13 @@
 | Назначение | Принять документ из любого канала в очередь предрегистрации с исходными данными и подсказками |
 | К→А | `acknowledge(intakeId, result: REGISTERED{documentRef} \| REJECTED{reason} \| DUPLICATE{documentRef})` — для каналов с квитированием (ЭДО, госшлюзы); `pull(cursor)` для каналов без push; `health()` |
 | А→К | `submitIntake(item)`; события `IntakeReceived`, `IntakeWithdrawn{intakeId, reason}` (отправитель отозвал) |
-| Каноническая модель | `IntakeItem{externalId, channel: EMAIL\|EDO\|GOV\|SECURE_MAIL\|PORTAL\|SCANNER\|API, receivedAt, sender{counterpartyHint, email?, edoId?, name?}, subject?, bodyText?, files[]{name, mime, size, hash, uri}, senderDocNumber?, senderDocDate?, suggestedKind?, suggestedFields{}, requiresReceipt: bool, receiptDeadline?, rawReference}` — представление входящего `ExchangeEnvelope` (соответствие полей — документ 3.2, п. 3.2.6.5). С v1.1 `submitIntake` принимает конверт целиком, включая `messageType` двустороннего обмена (`COUNTERSIGNATURE`, `REJECTION`, `CLARIFICATION_REQUEST`, `REVOCATION_*`) на наши отправки — они маршрутизируются к `Delivery`, а не в очередь предрегистрации |
+| Каноническая модель | `IntakeItem{externalId, channel: EMAIL\|EDO\|GOV\|SECURE_MAIL\|PORTAL\|SCANNER\|API\|MANUAL, receivedAt, sender{counterpartyHint, email?, edoId?, name?}, subject?, bodyText?, files[]{name, mime, size, hash, uri}, senderDocNumber?, senderDocDate?, suggestedKind?, suggestedFields{}, requiresReceipt: bool, receiptDeadline?, rawReference}` — представление входящего `ExchangeEnvelope` (соответствие полей — документ 3.2, п. 3.2.6.5). С v1.1 `submitIntake` принимает конверт целиком, включая `messageType` двустороннего обмена (`COUNTERSIGNATURE`, `REJECTION`, `CLARIFICATION_REQUEST`, `REVOCATION_*`) на наши отправки — они маршрутизируются к `Delivery`, а не в очередь предрегистрации |
 | Область действия | Экземпляр → точка регистрации (почтовый ящик канцелярии филиала, учётная запись ЭДО юрлица) |
 | Режим отказа | Элементы остаются в источнике (почта, ящик оператора) до успешного `submitIntake`; ядро повторяет `pull`; потеря элемента недопустима — адаптер подтверждает источнику только после `201` от ядра |
 | Идемпотентность | `externalId` канала уникален; повтор `submitIntake` возвращает существующий `intakeId` |
 | Квитирование | Если `requiresReceipt`, ядро обязано вызвать `acknowledge` до `receiptDeadline`; просрочка — алерт регистратору |
 | Безопасность | Файлы попадают в карантин и проходят конвейер проверки через `ContentScanPort` (раздел 15) до показа регистратору; `IntakeItem` в статусе `SCANNING` → `READY` / `QUARANTINED`; `rawReference` позволяет вернуться к источнику |
-| Адаптер по умолчанию `EmailImap` + `ScanFolder` | IMAP-ящик канцелярии и папка сканера; `requiresReceipt=false` |
+| Адаптер по умолчанию `ManualUpload` + `EmailImap` + `ScanFolder` | `ManualUpload` — ручная загрузка файлов и пакетов ручного обмена в UI ядра с выбором источника, `channel = MANUAL` (документ 3.2, п. 3.2.12); `EmailImap` и `ScanFolder` — IMAP-ящик канцелярии и папка сканера в базовой поставке `channel-gw`; `requiresReceipt=false` |
 | Контракт-тесты | Повтор `submitIntake` с тем же `externalId` не создаёт второй элемент; `acknowledge(DUPLICATE)` доходит до адаптера; письмо с 15 вложениями сохраняет все с хэшами; отзыв элемента после регистрации не удаляет документ, а создаёт пометку |
 
 ---
@@ -126,7 +126,7 @@
 | Идемпотентность | `deliveryId` = `operationId`; повтор `send` не отправляет дважды |
 | Квитанции | Файл квитанции и её подпись хранятся как вложение документа с типом `RECEIPT`; дата доставки — юридически значимое поле |
 | Статусы ядра | `SENT` после `DeliveryAccepted`; `DELIVERED` после `DeliveryDelivered`; `DELIVERY_FAILED` после `DeliveryFailed(retryable=false)` |
-| Адаптер по умолчанию `EmailSmtp` + `ManualDelivery` | SMTP без гарантированной квитанции (`DeliveryAccepted` сразу); `ManualDelivery` — регистратор отмечает «отправлено курьером/почтой» с реквизитами |
+| Адаптер по умолчанию `EmailSmtp` + `ManualDelivery` | SMTP без гарантированной квитанции (`DeliveryAccepted` сразу); `ManualDelivery` — формирует пакет ручного обмена или печатный вариант (`AWAITING_MANUAL_SEND`), регистратор отмечает отправку с реквизитами и подтверждением, ответы и квитанции загружает в доставку («Загрузить ответ») — они проходят ту же state-машину, что события шлюза (документ 3.2, п. 3.2.12) |
 | Контракт-тесты | Повторный `send` с тем же `deliveryId` возвращает тот же результат; `DeliveryFailed(retryable=true)` → повтор; `cancel` после `DeliveryDelivered` отвергается; квитанция сохраняется с хэшем; таймаут после отправки → `DeliveryOutcomeUnknown` и `getStatus`, а не повторный `send`; `DeliveryAccepted` после `DeliveryDelivered` не откатывает статус; хэш части, не совпавший с конвертом, → `DeliveryFailed(INTEGRITY_MISMATCH, retryable=false)` |
 
 ---
